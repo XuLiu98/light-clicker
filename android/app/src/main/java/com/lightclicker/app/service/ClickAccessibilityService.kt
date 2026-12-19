@@ -35,6 +35,7 @@ class ClickAccessibilityService : AccessibilityService(), FloatingOverlayManager
         repository = PresetRepository(applicationContext)
         activePreset = repository.getActivePreset()
         overlayManager = FloatingOverlayManager(this, this)
+        overlayManager.setOpacityPercent(repository.getOverlayOpacityPercent())
         instance = this
         publishStatus()
     }
@@ -77,8 +78,17 @@ class ClickAccessibilityService : AccessibilityService(), FloatingOverlayManager
     fun showOverlay() {
         if (!::overlayManager.isInitialized) return
         activePreset = repository.getActivePreset()
-        overlayManager.show(activePreset)
+        val opacity = repository.getOverlayOpacityPercent()
+        overlayManager.show(activePreset, opacity)
         overlayManager.updateControlBarState(runState, scheduler.currentClicks())
+        publishStatus()
+    }
+
+    fun applyOpacityFromUi(percent: Int) {
+        val saved = repository.setOverlayOpacityPercent(percent)
+        if (::overlayManager.isInitialized) {
+            overlayManager.setOpacityPercent(saved)
+        }
         publishStatus()
     }
 
@@ -105,6 +115,15 @@ class ClickAccessibilityService : AccessibilityService(), FloatingOverlayManager
         if (::overlayManager.isInitialized && overlayManager.isOverlayVisible()) {
             overlayManager.renderPoints(activePreset)
         }
+        publishStatus()
+    }
+
+    override fun onOpacityChanged(percent: Int) {
+        repository.setOverlayOpacityPercent(percent)
+        publishStatus()
+    }
+
+    override fun onExpandedChanged(expanded: Boolean) {
         publishStatus()
     }
 
@@ -166,6 +185,7 @@ class ClickAccessibilityService : AccessibilityService(), FloatingOverlayManager
         consecutiveDispatchFailures = 0
         scheduler.reset(SystemClock.elapsedRealtime())
         runState = RunState.RUNNING
+        overlayManager.collapseToBall()
         overlayManager.setClickingMode(true)
         overlayManager.updateControlBarState(runState, 0)
         publishStatus()
@@ -181,6 +201,7 @@ class ClickAccessibilityService : AccessibilityService(), FloatingOverlayManager
         consecutiveDispatchFailures = 0
         scheduler.restoreElapsed(pausedElapsedMs, SystemClock.elapsedRealtime())
         runState = RunState.RUNNING
+        overlayManager.collapseToBall()
         overlayManager.setClickingMode(true)
         overlayManager.updateControlBarState(runState, scheduler.currentClicks())
         publishStatus()
@@ -282,10 +303,14 @@ class ClickAccessibilityService : AccessibilityService(), FloatingOverlayManager
 
     private fun publishStatus() {
         val overlayVisible = ::overlayManager.isInitialized && overlayManager.isOverlayVisible()
+        val overlayExpanded = ::overlayManager.isInitialized && overlayManager.isPanelExpanded()
+        val opacityPercent = if (::repository.isInitialized) repository.getOverlayOpacityPercent() else 30
         ClickController.update {
             it.copy(
                 serviceConnected = true,
                 overlayVisible = overlayVisible,
+                overlayExpanded = overlayExpanded,
+                overlayOpacityPercent = opacityPercent,
                 runState = runState,
                 clickCount = scheduler.currentClicks(),
                 cycleCount = scheduler.currentCycles(),

@@ -19,10 +19,11 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.widget.ImageViewCompat
@@ -30,6 +31,7 @@ import com.lightclicker.app.R
 import com.lightclicker.app.data.ClickPoint
 import com.lightclicker.app.data.ClickPreset
 import com.lightclicker.app.data.JitterConfig
+import com.lightclicker.app.data.OverlayOpacity
 import com.lightclicker.app.data.RunState
 import com.lightclicker.app.data.StopMode
 import kotlin.math.abs
@@ -46,6 +48,8 @@ class FloatingOverlayManager(
         fun onRemoveLastPointRequested()
         fun onCloseRequested()
         fun onPresetUpdated(preset: ClickPreset)
+        fun onOpacityChanged(percent: Int)
+        fun onExpandedChanged(expanded: Boolean)
         fun getActivePreset(): ClickPreset
     }
 
@@ -56,12 +60,20 @@ class FloatingOverlayManager(
 
     private val density = service.resources.displayMetrics.density
     private val badgeSizePx = (48f * density).roundToInt()
+    private val ballSizePx = (42f * density).roundToInt()
+    private val estimatedPanelWidthPx = (184f * density).roundToInt()
+    private val estimatedPanelHeightPx = (330f * density).roundToInt()
     private val touchSlop = ViewConfiguration.get(themedContext).scaledTouchSlop
 
+    private var ballView: View? = null
+    private var ballParams: WindowManager.LayoutParams? = null
     private var controlBarView: View? = null
     private var controlBarParams: WindowManager.LayoutParams? = null
-
     private var activeModalView: View? = null
+
+    private var anchorX: Int = (14f * density).roundToInt()
+    private var anchorY: Int = 0
+    private var hasAnchor: Boolean = false
 
     private data class BadgeEntry(
         val pointId: String,
@@ -71,10 +83,19 @@ class FloatingOverlayManager(
 
     private val badgeEntries = LinkedHashMap<String, BadgeEntry>()
     private var isVisible = false
+    private var isExpanded = false
     private var isClickingMode = false
+    private var currentRunState: RunState = RunState.IDLE
+    private var currentClickCount: Int = 0
     private var currentPulsingId: String? = null
+    private var opacityPercent: Int = OverlayOpacity.DEFAULT_PERCENT
+    private var syncingOpacitySlider = false
 
     fun isOverlayVisible(): Boolean = isVisible
+
+    fun isPanelExpanded(): Boolean = isExpanded
+
+    fun getOpacityPercent(): Int = opacityPercent
 
     fun screenSizePx(): Pair<Int, Int> {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -88,22 +109,97 @@ class FloatingOverlayManager(
         }
     }
 
-    fun show(preset: ClickPreset) {
+    fun show(preset: ClickPreset, initialOpacityPercent: Int) {
+        opacityPercent = OverlayOpacity.clampPercent(initialOpacityPercent)
+        if (!hasAnchor) {
+            val (_, screenH) = screenSizePx()
+            anchorX = (14f * density).roundToInt()
+            anchorY = (screenH * 0.28f).roundToInt()
+            hasAnchor = true
+        }
         if (!isVisible) {
-            addControlBar()
             isVisible = true
+            isExpanded = false
+            removeControlBar()
+            addFloatingBall()
+            callbacks.onExpandedChanged(false)
         }
         renderPoints(preset)
-        updateControlBarState(RunState.IDLE, 0)
+        updateControlBarState(currentRunState, currentClickCount)
+        applyOpacityInternal(opacityPercent)
     }
 
     fun hide() {
         dismissModal()
         removeAllBadges()
         removeControlBar()
+        removeFloatingBall()
         isVisible = false
+        isExpanded = false
         isClickingMode = false
         currentPulsingId = null
+        callbacks.onExpandedChanged(false)
+    }
+
+    fun expandPanel() {
+        if (!isVisible || isExpanded) return
+        removeFloatingBall()
+        addControlPanel()
+        isExpanded = true
+        updateControlBarState(currentRunState, currentClickCount)
+        applyOpacityInternal(opacityPercent)
+        callbacks.onExpandedChanged(true)
+    }
+
+    fun collapseToBall() {
+        if (!isVisible || !isExpanded) return
+        dismissModal()
+        removeControlBar()
+        addFloatingBall()
+        isExpanded = false
+        updateBallAppearance(currentRunState)
+        applyOpacityInternal(opacityPercent)
+        callbacks.onExpandedChanged(false)
+    }
+
+    fun setOpacityPercent(percent: Int) {
+        val clamped = OverlayOpacity.clampPercent(percent)
+        opacityPercent = clamped
+        applyOpacityInternal(clamped)
+    }
+
+    private fun applyOpacityInternal(percent: Int) {
+        val idleAlpha = OverlayOpacity.ballOrBadgeIdleAlpha(percent)
+        val runningBadgeAlpha = OverlayOpacity.badgeRunningAlpha(percent)
+        val panelAlpha = OverlayOpacity.expandedPanelAlpha(percent)
+
+        ballView?.let { v ->
+            ballParams?.let { p ->
+                p.alpha = idleAlpha
+                safeUpdateLayout(v, p)
+            }
+        }
+
+        controlBarView?.let { bar ->
+            controlBarParams?.let { p ->
+                p.alpha = panelAlpha
+                safeUpdateLayout(bar, p)
+            }
+            val tvOpacity = bar.findViewById<TextView>(R.id.tvBarOpacityValue)
+            val sbOpacity = bar.findViewById<SeekBar>(R.id.sbBarOpacity)
+            tvOpacity.text = "$percent%"
+            val desiredProgress = percent - OverlayOpacity.MIN_PERCENT
+            if (sbOpacity.progress != desiredProgress) {
+                syncingOpacitySlider = true
+                sbOpacity.progress = desiredProgress
+                syncingOpacitySlider = false
+            }
+        }
+
+        badgeEntries.values.forEach { entry ->
+            entry.params.alpha = if (isClickingMode) runningBadgeAlpha else idleAlpha
+            safeUpdateLayout(entry.view, entry.params)
+        }
     }
 
     fun renderPoints(preset: ClickPreset) {
@@ -111,7 +207,6 @@ class FloatingOverlayManager(
         val existingIds = badgeEntries.keys.toList()
         val wantedIds = preset.points.map { it.id }.toSet()
 
-        // Remove deleted points
         for (id in existingIds) {
             if (id !in wantedIds) {
                 badgeEntries.remove(id)?.let { safeRemoveView(it.view) }
@@ -143,17 +238,20 @@ class FloatingOverlayManager(
         if (clicking) {
             dismissModal()
         }
+        val targetAlpha = if (clicking) {
+            OverlayOpacity.badgeRunningAlpha(opacityPercent)
+        } else {
+            OverlayOpacity.ballOrBadgeIdleAlpha(opacityPercent)
+        }
         badgeEntries.values.forEach { entry ->
             entry.view.isClickingMode = clicking
             if (clicking) {
                 entry.params.flags = entry.params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                // Android 12+ requires overlay window alpha <= 0.8 for touch pass-through.
-                entry.params.alpha = 0.55f
             } else {
                 entry.params.flags = entry.params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-                entry.params.alpha = 1.0f
                 entry.view.isPulsing = false
             }
+            entry.params.alpha = targetAlpha
             safeUpdateLayout(entry.view, entry.params)
         }
         if (!clicking) {
@@ -190,72 +288,153 @@ class FloatingOverlayManager(
     }
 
     fun updateControlBarState(runState: RunState, clickCount: Int) {
+        currentRunState = runState
+        currentClickCount = clickCount
+        updateBallAppearance(runState)
+
         val bar = controlBarView ?: return
         val tvCount = bar.findViewById<TextView>(R.id.tvBarCount)
-        val btnPlayPause = bar.findViewById<ImageButton>(R.id.btnBarPlayPause)
-        val btnStop = bar.findViewById<ImageButton>(R.id.btnBarStop)
-        val btnAdd = bar.findViewById<ImageButton>(R.id.btnBarAddPoint)
-        val btnRemove = bar.findViewById<ImageButton>(R.id.btnBarRemovePoint)
-        val btnSettings = bar.findViewById<ImageButton>(R.id.btnBarSettings)
+        val btnPlayPause = bar.findViewById<LinearLayout>(R.id.btnBarPlayPause)
+        val ivPlayPause = bar.findViewById<ImageView>(R.id.ivBarPlayPause)
+        val tvPlayPause = bar.findViewById<TextView>(R.id.tvBarPlayPause)
+        val btnStop = bar.findViewById<LinearLayout>(R.id.btnBarStop)
+        val btnAdd = bar.findViewById<LinearLayout>(R.id.btnBarAddPoint)
+        val btnRemove = bar.findViewById<LinearLayout>(R.id.btnBarRemovePoint)
+        val btnSettings = bar.findViewById<LinearLayout>(R.id.btnBarSettings)
 
-        tvCount.text = clickCount.toString()
+        tvCount.text = "${clickCount}次"
 
         when (runState) {
             RunState.IDLE -> {
-                btnPlayPause.setImageResource(R.drawable.ic_play)
-                ImageViewCompat.setImageTintList(btnPlayPause, ColorStateList.valueOf(Color.parseColor("#34D399")))
+                ivPlayPause.setImageResource(R.drawable.ic_play)
+                ImageViewCompat.setImageTintList(ivPlayPause, ColorStateList.valueOf(Color.parseColor("#34D399")))
+                tvPlayPause.text = "开始连点"
+                btnPlayPause.isEnabled = true
                 btnStop.visibility = View.GONE
-                btnAdd.isEnabled = true
-                btnAdd.alpha = 1f
-                btnRemove.isEnabled = true
-                btnRemove.alpha = 1f
-                btnSettings.isEnabled = true
-                btnSettings.alpha = 1f
+                setRowEnabled(btnAdd, true)
+                setRowEnabled(btnRemove, true)
+                setRowEnabled(btnSettings, true)
             }
             RunState.RUNNING -> {
-                btnPlayPause.setImageResource(R.drawable.ic_pause)
-                ImageViewCompat.setImageTintList(btnPlayPause, ColorStateList.valueOf(Color.parseColor("#FBBF24")))
+                ivPlayPause.setImageResource(R.drawable.ic_pause)
+                ImageViewCompat.setImageTintList(ivPlayPause, ColorStateList.valueOf(Color.parseColor("#FBBF24")))
+                tvPlayPause.text = "暂停连点"
+                btnPlayPause.isEnabled = true
                 btnStop.visibility = View.VISIBLE
-                btnAdd.isEnabled = false
-                btnAdd.alpha = 0.35f
-                btnRemove.isEnabled = false
-                btnRemove.alpha = 0.35f
-                btnSettings.isEnabled = false
-                btnSettings.alpha = 0.35f
+                setRowEnabled(btnAdd, false)
+                setRowEnabled(btnRemove, false)
+                setRowEnabled(btnSettings, false)
             }
             RunState.PAUSED -> {
-                btnPlayPause.setImageResource(R.drawable.ic_play)
-                ImageViewCompat.setImageTintList(btnPlayPause, ColorStateList.valueOf(Color.parseColor("#34D399")))
+                ivPlayPause.setImageResource(R.drawable.ic_play)
+                ImageViewCompat.setImageTintList(ivPlayPause, ColorStateList.valueOf(Color.parseColor("#34D399")))
+                tvPlayPause.text = "继续连点"
+                btnPlayPause.isEnabled = true
                 btnStop.visibility = View.VISIBLE
-                btnAdd.isEnabled = true
-                btnAdd.alpha = 1f
-                btnRemove.isEnabled = true
-                btnRemove.alpha = 1f
-                btnSettings.isEnabled = true
-                btnSettings.alpha = 1f
+                setRowEnabled(btnAdd, true)
+                setRowEnabled(btnRemove, true)
+                setRowEnabled(btnSettings, true)
             }
         }
     }
 
+    private fun setRowEnabled(view: View, enabled: Boolean) {
+        view.isEnabled = enabled
+        view.alpha = if (enabled) 1f else 0.4f
+    }
+
+    private fun updateBallAppearance(runState: RunState) {
+        val ball = ballView ?: return
+        val icon = ball.findViewById<ImageView>(R.id.ivBallIcon)
+        val tint = when (runState) {
+            RunState.IDLE -> Color.parseColor("#5EEAD4")
+            RunState.RUNNING -> Color.parseColor("#34D399")
+            RunState.PAUSED -> Color.parseColor("#FBBF24")
+        }
+        ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(tint))
+    }
+
     @SuppressLint("InflateParams", "ClickableViewAccessibility")
-    private fun addControlBar() {
+    private fun addFloatingBall() {
+        val ball = inflater.inflate(R.layout.overlay_floating_ball, null)
+        val (sw, sh) = screenSizePx()
+        anchorX = anchorX.coerceIn(0, (sw - ballSizePx).coerceAtLeast(0))
+        anchorY = anchorY.coerceIn(0, (sh - ballSizePx).coerceAtLeast(0))
+
+        val params = baseOverlayParams(width = ballSizePx, height = ballSizePx).apply {
+            x = anchorX
+            y = anchorY
+            alpha = OverlayOpacity.ballOrBadgeIdleAlpha(opacityPercent)
+        }
+
+        var initialX = 0
+        var initialY = 0
+        var downRawX = 0f
+        var downRawY = 0f
+        var dragging = false
+
+        ball.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    initialX = params.x
+                    initialY = params.y
+                    downRawX = event.rawX
+                    downRawY = event.rawY
+                    dragging = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downRawX
+                    val dy = event.rawY - downRawY
+                    if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                        dragging = true
+                    }
+                    if (dragging) {
+                        val (curW, curH) = screenSizePx()
+                        params.x = (initialX + dx.roundToInt()).coerceIn(0, (curW - ballSizePx).coerceAtLeast(0))
+                        params.y = (initialY + dy.roundToInt()).coerceIn(0, (curH - ballSizePx).coerceAtLeast(0))
+                        anchorX = params.x
+                        anchorY = params.y
+                        safeUpdateLayout(view, params)
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!dragging) {
+                        expandPanel()
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+
+        safeAddView(ball, params)
+        ballView = ball
+        ballParams = params
+        updateBallAppearance(currentRunState)
+    }
+
+    @SuppressLint("InflateParams", "ClickableViewAccessibility")
+    private fun addControlPanel() {
         val bar = inflater.inflate(R.layout.overlay_control_bar, null)
-        val (_, screenH) = screenSizePx()
+        val (sw, sh) = screenSizePx()
         val params = baseOverlayParams(
             width = WindowManager.LayoutParams.WRAP_CONTENT,
             height = WindowManager.LayoutParams.WRAP_CONTENT
         ).apply {
-            x = (12f * density).roundToInt()
-            y = (screenH * 0.25f).roundToInt()
+            x = anchorX.coerceIn(0, (sw - estimatedPanelWidthPx).coerceAtLeast(0))
+            y = anchorY.coerceIn(0, (sh - estimatedPanelHeightPx).coerceAtLeast(0))
+            alpha = OverlayOpacity.expandedPanelAlpha(opacityPercent)
         }
 
-        val dragHandle = bar.findViewById<ImageView>(R.id.btnBarDrag)
+        val header = bar.findViewById<LinearLayout>(R.id.panelHeader)
         var initialX = 0
         var initialY = 0
         var downRawX = 0f
         var downRawY = 0f
 
-        dragHandle.setOnTouchListener { _, event ->
+        header.setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     initialX = params.x
@@ -265,11 +444,13 @@ class FloatingOverlayManager(
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val (sw, sh) = screenSizePx()
-                    val maxX = (sw - bar.width).coerceAtLeast(0)
-                    val maxY = (sh - bar.height).coerceAtLeast(0)
-                    params.x = (initialX + (event.rawX - downRawX).roundToInt()).coerceIn(0, maxX)
-                    params.y = (initialY + (event.rawY - downRawY).roundToInt()).coerceIn(0, maxY)
+                    val (curW, curH) = screenSizePx()
+                    val panelW = if (bar.width > 0) bar.width else estimatedPanelWidthPx
+                    val panelH = if (bar.height > 0) bar.height else estimatedPanelHeightPx
+                    params.x = (initialX + (event.rawX - downRawX).roundToInt()).coerceIn(0, (curW - panelW).coerceAtLeast(0))
+                    params.y = (initialY + (event.rawY - downRawY).roundToInt()).coerceIn(0, (curH - panelH).coerceAtLeast(0))
+                    anchorX = params.x
+                    anchorY = params.y
                     safeUpdateLayout(bar, params)
                     true
                 }
@@ -277,26 +458,59 @@ class FloatingOverlayManager(
             }
         }
 
-        bar.findViewById<ImageButton>(R.id.btnBarPlayPause).setOnClickListener {
+        bar.findViewById<LinearLayout>(R.id.btnBarPlayPause).setOnClickListener {
             callbacks.onPlayPauseRequested()
         }
-        bar.findViewById<ImageButton>(R.id.btnBarStop).setOnClickListener {
+        bar.findViewById<LinearLayout>(R.id.btnBarStop).setOnClickListener {
             callbacks.onStopRequested()
         }
-        bar.findViewById<ImageButton>(R.id.btnBarAddPoint).setOnClickListener {
+        bar.findViewById<LinearLayout>(R.id.btnBarAddPoint).setOnClickListener {
             callbacks.onAddPointRequested()
         }
-        bar.findViewById<ImageButton>(R.id.btnBarRemovePoint).setOnClickListener {
+        bar.findViewById<LinearLayout>(R.id.btnBarRemovePoint).setOnClickListener {
             callbacks.onRemoveLastPointRequested()
         }
-        bar.findViewById<ImageButton>(R.id.btnBarSettings).setOnClickListener {
+        bar.findViewById<LinearLayout>(R.id.btnBarSettings).setOnClickListener {
             showOverlaySettingsModal()
         }
-        bar.findViewById<ImageButton>(R.id.btnBarClose).setOnClickListener {
+        bar.findViewById<TextView>(R.id.btnBarCollapse).setOnClickListener {
+            collapseToBall()
+        }
+        bar.findViewById<TextView>(R.id.btnBarClose).setOnClickListener {
             callbacks.onCloseRequested()
         }
 
+        val tvOpacity = bar.findViewById<TextView>(R.id.tvBarOpacityValue)
+        val sbOpacity = bar.findViewById<SeekBar>(R.id.sbBarOpacity)
+        tvOpacity.text = "$opacityPercent%"
+        sbOpacity.progress = opacityPercent - OverlayOpacity.MIN_PERCENT
+        sbOpacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (syncingOpacitySlider || !fromUser) return
+                val percent = OverlayOpacity.clampPercent(OverlayOpacity.MIN_PERCENT + progress)
+                opacityPercent = percent
+                tvOpacity.text = "$percent%"
+                applyOpacityInternal(percent)
+                callbacks.onOpacityChanged(percent)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
         safeAddView(bar, params)
+        bar.post {
+            val (curW, curH) = screenSizePx()
+            val maxX = (curW - bar.width).coerceAtLeast(0)
+            val maxY = (curH - bar.height).coerceAtLeast(0)
+            val clampedX = params.x.coerceIn(0, maxX)
+            val clampedY = params.y.coerceIn(0, maxY)
+            if (clampedX != params.x || clampedY != params.y) {
+                params.x = clampedX
+                params.y = clampedY
+                safeUpdateLayout(bar, params)
+            }
+        }
         controlBarView = bar
         controlBarParams = params
     }
@@ -315,7 +529,9 @@ class FloatingOverlayManager(
                 .coerceIn(0, (screenH - badgeSizePx).coerceAtLeast(0))
             if (isClickingMode) {
                 flags = flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                alpha = 0.55f
+                alpha = OverlayOpacity.badgeRunningAlpha(opacityPercent)
+            } else {
+                alpha = OverlayOpacity.ballOrBadgeIdleAlpha(opacityPercent)
             }
         }
 
@@ -553,6 +769,14 @@ class FloatingOverlayManager(
     private fun removeAllBadges() {
         badgeEntries.values.forEach { safeRemoveView(it.view) }
         badgeEntries.clear()
+    }
+
+    private fun removeFloatingBall() {
+        ballView?.let {
+            safeRemoveView(it)
+            ballView = null
+            ballParams = null
+        }
     }
 
     private fun removeControlBar() {

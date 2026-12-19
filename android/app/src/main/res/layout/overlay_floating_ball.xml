@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/floatingBallRoot"
+    android:layout_width="42dp"
+    android:layout_height="42dp"
+    android:background="@drawable/bg_floating_ball"
+    android:contentDescription="悬浮控制球，拖动移动，点击展开菜单">
+
+    <ImageView
+        android:id="@+id/ivBallIcon"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null"
+        android:src="@drawable/ic_target"
+        app:tint="#5EEAD4" />
+</FrameLayout>

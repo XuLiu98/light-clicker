@@ -3,6 +3,7 @@ package com.lightclicker.app.engine
 import com.lightclicker.app.data.ClickPoint
 import com.lightclicker.app.data.ClickPreset
 import com.lightclicker.app.data.JitterConfig
+import com.lightclicker.app.data.OverlayOpacity
 import com.lightclicker.app.data.StopMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,5 +112,18 @@ class ClickSchedulerTest {
         assertEquals(1, dirty.durationSeconds)
         assertEquals(5_000L, dirty.jitter.timeJitterMs)
         assertEquals(60, dirty.jitter.positionJitterPx)
+    }
+
+    @Test
+    fun overlayOpacityDefaultsAndCapsProperly() {
+        assertEquals(30, OverlayOpacity.DEFAULT_PERCENT)
+        assertEquals(10, OverlayOpacity.clampPercent(0))
+        assertEquals(10, OverlayOpacity.clampPercent(-25))
+        assertEquals(100, OverlayOpacity.clampPercent(150))
+        assertEquals(0.30f, OverlayOpacity.ballOrBadgeIdleAlpha(30), 0.001f)
+        assertEquals(0.30f, OverlayOpacity.badgeRunningAlpha(30), 0.001f)
+        assertEquals(0.55f, OverlayOpacity.badgeRunningAlpha(95), 0.001f)
+        assertEquals(0.85f, OverlayOpacity.expandedPanelAlpha(10), 0.001f)
+        assertEquals(0.95f, OverlayOpacity.expandedPanelAlpha(95), 0.001f)
     }
 }

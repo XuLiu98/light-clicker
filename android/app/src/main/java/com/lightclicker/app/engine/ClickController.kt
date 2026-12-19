@@ -7,6 +7,8 @@ import java.util.concurrent.CopyOnWriteArraySet
 data class ClickStatusSnapshot(
     val serviceConnected: Boolean = false,
     val overlayVisible: Boolean = false,
+    val overlayExpanded: Boolean = false,
+    val overlayOpacityPercent: Int = 30,
     val runState: RunState = RunState.IDLE,
     val clickCount: Int = 0,
     val cycleCount: Int = 0,

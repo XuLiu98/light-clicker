@@ -100,6 +100,43 @@
     repoLink.style.display = "inline-block";
   }
 
+  // Archived previous versions
+  var previousVersions = Array.isArray(cfg.previousVersions) ? cfg.previousVersions : [];
+  if (previousVersions.length > 0) {
+    var archiveCard = document.getElementById("archiveCard");
+    var archiveList = document.getElementById("archiveList");
+    archiveCard.style.display = "block";
+    previousVersions.forEach(function (item) {
+      var row = document.createElement("div");
+      row.className = "archive-item";
+
+      var meta = document.createElement("div");
+      meta.className = "archive-meta";
+      var title = document.createElement("strong");
+      title.textContent = "v" + item.version + (item.apkSizeText ? " · " + item.apkSizeText : "");
+      var sub = document.createElement("span");
+      sub.textContent = (item.note || "历史版本") + (item.updatedAt ? " · " + item.updatedAt : "");
+      meta.appendChild(title);
+      meta.appendChild(sub);
+
+      var link = document.createElement("a");
+      link.className = "btn-secondary archive-link";
+      link.href = item.apkUrl;
+      link.rel = "noopener";
+      link.textContent = "下载 v" + item.version;
+      link.addEventListener("click", function (ev) {
+        if (isWeChat) {
+          ev.preventDefault();
+          showToast("请先点右上角 ⋯ 选择「在默认浏览器打开」再下载");
+        }
+      });
+
+      row.appendChild(meta);
+      row.appendChild(link);
+      archiveList.appendChild(row);
+    });
+  }
+
   // Share box
   var shareUrl = window.location.href.split("#")[0];
   document.getElementById("shareUrlBox").textContent = shareUrl;

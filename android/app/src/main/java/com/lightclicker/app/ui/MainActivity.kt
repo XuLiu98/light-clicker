@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -27,6 +28,7 @@ import com.lightclicker.app.R
 import com.lightclicker.app.data.ClickPoint
 import com.lightclicker.app.data.ClickPreset
 import com.lightclicker.app.data.JitterConfig
+import com.lightclicker.app.data.OverlayOpacity
 import com.lightclicker.app.data.PresetRepository
 import com.lightclicker.app.data.RunState
 import com.lightclicker.app.data.StopMode
@@ -46,6 +48,8 @@ class MainActivity : AppCompatActivity(), ClickController.Listener {
     private lateinit var btnToggleOverlay: MaterialButton
     private lateinit var btnOpenAccessibility: MaterialButton
     private lateinit var btnPermissionGuide: MaterialButton
+    private lateinit var tvOpacityPercent: TextView
+    private lateinit var sbOverlayOpacity: SeekBar
 
     private lateinit var tvActivePresetLabel: TextView
     private lateinit var tvPointsSummary: TextView
@@ -71,6 +75,7 @@ class MainActivity : AppCompatActivity(), ClickController.Listener {
     private var activePreset: ClickPreset = PresetRepository.defaultPresets().first()
     private var loadedIntervalText: String = ""
     private var loadedPressText: String = ""
+    private var syncingOpacityUi = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,6 +89,7 @@ class MainActivity : AppCompatActivity(), ClickController.Listener {
 
         activePreset = repository.getActivePreset()
         populateForm(activePreset)
+        syncOpacityUi(repository.getOverlayOpacityPercent())
         refreshPresetList()
     }
 
@@ -97,6 +103,7 @@ class MainActivity : AppCompatActivity(), ClickController.Listener {
         val latest = repository.getActivePreset()
         activePreset = latest
         populateForm(latest)
+        syncOpacityUi(repository.getOverlayOpacityPercent())
         refreshPresetList()
         renderStatus(ClickController.current)
     }
@@ -114,11 +121,14 @@ class MainActivity : AppCompatActivity(), ClickController.Listener {
             if (svcPreset != null && svcPreset.points.size != activePreset.points.size) {
                 activePreset = svcPreset
                 tvPointsSummary.text =
-                    "点位数：${svcPreset.points.size}（开启悬浮条后可拖动位置，点击圆点可单独改参数）"
+                    "点位数：${svcPreset.points.size}（开启悬浮球后可拖动位置，点击圆点可单独改参数）"
                 refreshPresetList()
             } else if (svcPreset != null && svcPreset.id == activePreset.id && svcPreset.updatedAtMs != activePreset.updatedAtMs) {
                 activePreset = svcPreset
                 refreshPresetList()
+            }
+            if (snapshot.serviceConnected) {
+                syncOpacityUi(snapshot.overlayOpacityPercent)
             }
         }
     }
@@ -130,6 +140,8 @@ class MainActivity : AppCompatActivity(), ClickController.Listener {
         btnToggleOverlay = findViewById(R.id.btnToggleOverlay)
         btnOpenAccessibility = findViewById(R.id.btnOpenAccessibility)
         btnPermissionGuide = findViewById(R.id.btnPermissionGuide)
+        tvOpacityPercent = findViewById(R.id.tvOpacityPercent)
+        sbOverlayOpacity = findViewById(R.id.sbOverlayOpacity)
 
         tvActivePresetLabel = findViewById(R.id.tvActivePresetLabel)
         tvPointsSummary = findViewById(R.id.tvPointsSummary)
@@ -174,6 +186,23 @@ class MainActivity : AppCompatActivity(), ClickController.Listener {
         }
 
         btnPermissionGuide.setOnClickListener { showPermissionGuideDialog() }
+
+        sbOverlayOpacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (syncingOpacityUi || !fromUser) return
+                val percent = OverlayOpacity.clampPercent(OverlayOpacity.MIN_PERCENT + progress)
+                tvOpacityPercent.text = "$percent%"
+                val service = ClickAccessibilityService.instance
+                if (service != null) {
+                    service.applyOpacityFromUi(percent)
+                } else {
+                    repository.setOverlayOpacityPercent(percent)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
 
         btnToggleOverlay.setOnClickListener {
             val service = ClickAccessibilityService.instance
@@ -310,16 +339,27 @@ class MainActivity : AppCompatActivity(), ClickController.Listener {
             btnToggleOverlay.text = getString(R.string.btn_hide_overlay)
             btnToggleOverlay.backgroundTintList =
                 ColorStateList.valueOf(ContextCompat.getColor(this, R.color.text_primary))
-            tvLiveStats.text = "已累计点击 ${snapshot.clickCount} 次 · 完成 ${snapshot.cycleCount} 轮 · 点位 ${snapshot.activePointCount} 个\n返回任意 App 拖动圆点对准目标，点击控制条 ▶ 开始。"
+            tvLiveStats.text = "已累计点击 ${snapshot.clickCount} 次 · 完成 ${snapshot.cycleCount} 轮 · 点位 ${snapshot.activePointCount} 个\n返回任意 App 拖动小圆球，点击展开操作菜单与透明度调节。"
         } else {
             btnToggleOverlay.text = getString(R.string.btn_show_overlay)
             btnToggleOverlay.backgroundTintList =
                 ColorStateList.valueOf(ContextCompat.getColor(this, R.color.brand_primary))
             tvLiveStats.text = if (connected) {
-                "服务已就绪。点击上方按钮呼出悬浮控制条即可开始使用。"
+                "服务已就绪。呼出后默认为小圆球（30% 不透明度），点击可展开列表。"
             } else {
-                "仅需开启「无障碍服务」（无需悬浮窗权限、无联网权限），即可呼出控制条。"
+                "仅需开启「无障碍服务」（无需悬浮窗权限、无联网权限），即可呼出悬浮球。"
             }
+        }
+    }
+
+    private fun syncOpacityUi(percent: Int) {
+        val clamped = OverlayOpacity.clampPercent(percent)
+        tvOpacityPercent.text = "$clamped%"
+        val desiredProgress = clamped - OverlayOpacity.MIN_PERCENT
+        if (sbOverlayOpacity.progress != desiredProgress) {
+            syncingOpacityUi = true
+            sbOverlayOpacity.progress = desiredProgress
+            syncingOpacityUi = false
         }
     }
 

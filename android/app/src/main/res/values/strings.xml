@@ -9,15 +9,15 @@
 
     <string name="status_service_on">无障碍服务已开启</string>
     <string name="status_service_off">尚未开启无障碍服务</string>
-    <string name="status_overlay_on">悬浮控制条显示中</string>
-    <string name="status_overlay_off">悬浮控制条未显示</string>
+    <string name="status_overlay_on">悬浮球显示中</string>
+    <string name="status_overlay_off">悬浮球未显示</string>
     <string name="status_run_idle">待机中</string>
     <string name="status_run_running">连点运行中</string>
     <string name="status_run_paused">已暂停</string>
 
     <string name="btn_open_accessibility">前往开启无障碍</string>
-    <string name="btn_show_overlay">开启悬浮控制条</string>
-    <string name="btn_hide_overlay">关闭悬浮控制条</string>
+    <string name="btn_show_overlay">开启悬浮球</string>
+    <string name="btn_hide_overlay">关闭悬浮球</string>
     <string name="btn_permission_guide">安卓 13+ 受限制设置 / 权限指引</string>
     <string name="btn_save_current">更新当前方案</string>
     <string name="btn_save_as_new">另存为新方案</string>

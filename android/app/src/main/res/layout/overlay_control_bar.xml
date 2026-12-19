@@ -1,101 +1,294 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="wrap_content"
+    android:layout_width="184dp"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_overlay_bar"
-    android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:paddingStart="6dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="6dp"
-    android:paddingBottom="8dp">
+    android:padding="10dp">
 
-    <!-- Drag handle -->
-    <ImageView
-        android:id="@+id/btnBarDrag"
-        android:layout_width="36dp"
-        android:layout_height="24dp"
-        android:contentDescription="拖动控制条"
-        android:padding="2dp"
-        android:src="@drawable/ic_drag" />
-
-    <TextView
-        android:id="@+id/tvBarCount"
-        android:layout_width="wrap_content"
+    <!-- Drag Header -->
+    <LinearLayout
+        android:id="@+id/panelHeader"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="4dp"
-        android:fontFeatureSettings="tnum"
-        android:text="0"
-        android:textColor="@color/overlay_icon_muted"
-        android:textSize="11sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="6dp">
 
-    <ImageButton
+        <ImageView
+            android:id="@+id/btnBarDrag"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="拖动面板"
+            android:src="@drawable/ic_drag" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:text="轻点控制"
+            android:textColor="@color/overlay_icon"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvBarCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:text="0次"
+            android:textColor="#5EEAD4"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Play / Pause -->
+    <LinearLayout
         android:id="@+id/btnBarPlayPause"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="开始或暂停"
-        android:padding="8dp"
-        android:src="@drawable/ic_play"
-        app:tint="#34D399" />
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:background="@drawable/bg_overlay_item"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp">
 
-    <ImageButton
+        <ImageView
+            android:id="@+id/ivBarPlayPause"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_play"
+            app:tint="#34D399" />
+
+        <TextView
+            android:id="@+id/tvBarPlayPause"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="开始连点"
+            android:textColor="@color/overlay_icon"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Stop -->
+    <LinearLayout
         android:id="@+id/btnBarStop"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="停止"
-        android:padding="9dp"
-        android:src="@drawable/ic_stop"
-        android:visibility="gone"
-        app:tint="#F87171" />
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_overlay_item"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:visibility="gone">
 
-    <View
-        android:layout_width="24dp"
-        android:layout_height="1dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="4dp"
-        android:background="#33FFFFFF" />
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_stop"
+            app:tint="#F87171" />
 
-    <ImageButton
-        android:id="@+id/btnBarAddPoint"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="添加触发按钮"
-        android:padding="9dp"
-        android:src="@drawable/ic_add"
-        app:tint="@color/overlay_icon" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="停止并复位"
+            android:textColor="#FCA5A5"
+            android:textSize="12.5sp" />
+    </LinearLayout>
 
-    <ImageButton
-        android:id="@+id/btnBarRemovePoint"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="删除最后一个触发按钮"
-        android:padding="9dp"
-        android:src="@drawable/ic_remove"
-        app:tint="@color/overlay_icon" />
+    <!-- Add / Remove Trigger Points -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
 
-    <ImageButton
+        <LinearLayout
+            android:id="@+id/btnBarAddPoint"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_overlay_item"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_add"
+                app:tint="@color/overlay_icon" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:text="加点"
+                android:textColor="@color/overlay_icon"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <Space
+            android:layout_width="6dp"
+            android:layout_height="1dp" />
+
+        <LinearLayout
+            android:id="@+id/btnBarRemovePoint"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_overlay_item"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_remove"
+                app:tint="@color/overlay_icon" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:text="减点"
+                android:textColor="@color/overlay_icon"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Settings -->
+    <LinearLayout
         android:id="@+id/btnBarSettings"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="全局设置"
-        android:padding="9dp"
-        android:src="@drawable/ic_tune"
-        app:tint="@color/overlay_icon" />
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_overlay_item"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp">
 
-    <ImageButton
-        android:id="@+id/btnBarClose"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="关闭悬浮控制条"
-        android:padding="10dp"
-        android:src="@drawable/ic_close"
-        app:tint="@color/overlay_icon_muted" />
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_tune"
+            app:tint="@color/overlay_icon" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="全局设置"
+            android:textColor="@color/overlay_icon"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+
+    <!-- Inline Opacity Slider -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_overlay_item"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="6dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="不透明度"
+                android:textColor="@color/overlay_icon_muted"
+                android:textSize="11.5sp" />
+
+            <TextView
+                android:id="@+id/tvBarOpacityValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:text="30%"
+                android:textColor="#5EEAD4"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <SeekBar
+            android:id="@+id/sbBarOpacity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:max="90"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:progress="20"
+            android:progressTint="#14B8A6"
+            android:thumbTint="#5EEAD4" />
+    </LinearLayout>
+
+    <!-- Footer: Collapse & Close -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnBarCollapse"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_overlay_item"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="收起小球"
+            android:textColor="#5EEAD4"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Space
+            android:layout_width="6dp"
+            android:layout_height="1dp" />
+
+        <TextView
+            android:id="@+id/btnBarClose"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_overlay_item"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="关闭"
+            android:textColor="@color/overlay_icon_muted"
+            android:textSize="12sp" />
+    </LinearLayout>
 </LinearLayout>

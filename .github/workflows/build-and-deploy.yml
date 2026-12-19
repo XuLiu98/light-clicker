@@ -152,10 +152,17 @@ jobs:
           body: |
             ### 轻点连点器 v${{ needs.build-android.outputs.version }}
 
+            **本版更新**：
+            - **悬浮球折叠交互**：呼出后默认显示为 `42dp` 可拖动小圆球，点击后才展开操作菜单（开始/暂停、停止、加点/减点、全局设置、透明度滑块、收起小球、关闭）
+            - **实时透明度调节**：悬浮球与触发圆点默认 `30%` 不透明度（更淡更不碍眼），支持 `10% ~ 100%` 滑块实时调节（主界面与展开菜单双向同步并本地保存）
+            - **运行自动收起**：点击「开始连点」自动收起为小圆球，触发圆点运行时最高限制为 `55%` 不透明度以兼容安卓 12–15 点击穿透
+
+            **权限与安全**：
             - 纯离线 · 零广告 · 无 `INTERNET` 权限 · 无 `SYSTEM_ALERT_WINDOW` 权限
             - 无障碍服务已关闭窗口内容读取（`canRetrieveWindowContent="false"`）
             - 文件大小：${{ needs.build-android.outputs.size_text }}
             - SHA-256：`${{ needs.build-android.outputs.sha256 }}`
+            - 老版本 `v1.0.2` 已完整保留在 Releases 页面，可随时回退下载。
 
             **安卓 13/14/15 提示「受限制的设置」解锁步骤**：
             设置 → 应用 → 轻点连点器 → 右上角 `⋮` → 允许受限制的设置 → 再回到无障碍页面开启即可。
@@ -173,6 +180,17 @@ jobs:
           const fs = require("fs");
           const repo = process.env.GITHUB_REPOSITORY;
           const version = process.env.VERSION;
+          const previousVersions = [
+            {
+              version: "1.0.2",
+              apkUrl: `https://github.com/${repo}/releases/download/v1.0.2/LightClicker-v1.0.2.apk`,
+              apkSizeText: "5.96 MB",
+              updatedAt: "2026-12-19 23:14",
+              sha256: "b99d66a38a7c912b8a60b499fc30bf089dc740a65dce21c1e3bf363d1a2dafa2",
+              note: "老版本保留 · 展开式悬浮控制条"
+            }
+          ].filter((item) => item.version !== version);
+
           const cfg = {
             appName: "轻点连点器",
             version,
@@ -181,7 +199,8 @@ jobs:
             apkSha256: process.env.SHA256,
             updatedAt: process.env.UPDATED_AT,
             repoUrl: `https://github.com/${repo}`,
-            isDebugSigned: process.env.IS_DEBUG_SIGNED === "true"
+            isDebugSigned: process.env.IS_DEBUG_SIGNED === "true",
+            previousVersions
           };
           fs.writeFileSync(
             "web/config.js",

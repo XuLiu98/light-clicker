@@ -66,11 +66,23 @@ class PresetRepository(context: Context) {
         prefs.edit().putBoolean(KEY_RESTRICTED_GUIDE_DISMISSED, value).apply()
     }
 
+    fun getOverlayOpacityPercent(): Int {
+        val raw = prefs.getInt(KEY_OVERLAY_OPACITY_PERCENT, OverlayOpacity.DEFAULT_PERCENT)
+        return OverlayOpacity.clampPercent(raw)
+    }
+
+    fun setOverlayOpacityPercent(percent: Int): Int {
+        val clamped = OverlayOpacity.clampPercent(percent)
+        prefs.edit().putInt(KEY_OVERLAY_OPACITY_PERCENT, clamped).apply()
+        return clamped
+    }
+
     companion object {
         private const val PREFS_NAME = "light_clicker_local"
         private const val KEY_PRESETS = "presets_json"
         private const val KEY_ACTIVE_PRESET_ID = "active_preset_id"
         private const val KEY_RESTRICTED_GUIDE_DISMISSED = "restricted_guide_dismissed"
+        private const val KEY_OVERLAY_OPACITY_PERCENT = "overlay_opacity_percent"
 
         fun defaultPresets(): List<ClickPreset> = listOf(
             ClickPreset(
