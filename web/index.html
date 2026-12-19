@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>轻点连点器 · 安卓下载与 iOS 切换控制指南</title>
+  <meta name="description" content="纯离线、零广告、极简权限的手机连点器。提供安卓 APK 下载、权限透明说明与 iOS 官方切换控制配置指南。" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="wechatBanner" class="wechat-banner" role="alert">
+    <div>
+      微信内无法直接下载安装包：请点击右上角 <strong>⋯</strong>，选择 <strong>「在默认浏览器打开」</strong> 即可下载安卓 APK（iPhone 可直接在本页查看教程）。
+    </div>
+    <svg class="wechat-arrow" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M7 17L17 7" />
+      <path d="M9 7h8v8" />
+    </svg>
+  </div>
+
+  <main class="container">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="app-icon" aria-hidden="true">
+          <svg width="36" height="36" viewBox="0 0 108 108">
+            <circle cx="54" cy="54" r="30" fill="rgba(255,255,255,0.22)" />
+            <circle cx="54" cy="54" r="22" fill="none" stroke="#ffffff" stroke-width="5" />
+            <circle cx="54" cy="54" r="10" fill="#ffffff" />
+            <path d="M54 20v10M54 78v10M20 54h10M78 54h10" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="appTitle">轻点连点器</h1>
+          <p class="hero-sub">纯离线 · 零广告 · 极简权限 · 移动端纯净工具</p>
+        </div>
+      </div>
+      <div class="pill-row">
+        <span class="pill">无联网权限</span>
+        <span class="pill">无需悬浮窗权限</span>
+        <span class="pill">不读取屏幕内容</span>
+        <span class="pill">零广告零追踪</span>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist" aria-label="选择设备系统">
+      <button id="tabAndroidBtn" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panelAndroid">
+        Android 安卓版
+      </button>
+      <button id="tabIosBtn" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelIos">
+        iPhone / iOS 版
+      </button>
+    </div>
+
+    <!-- Android Panel -->
+    <section id="panelAndroid" class="tab-panel active" role="tabpanel" aria-labelledby="tabAndroidBtn">
+      <div class="card">
+        <h2>下载安卓安装包（APK）</h2>
+        <p id="androidIntro">适用于 Android 8.0 及以上系统，安装后全程可断网使用。</p>
+
+        <a id="btnDownloadApk" class="btn-primary disabled" href="#" rel="noopener">
+          <span id="downloadBtnText">正在加载下载信息...</span>
+        </a>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="meta-label">当前版本</div>
+            <div class="meta-value" id="metaVersion">v1.0.0</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">安装包大小</div>
+            <div class="meta-value" id="metaSize">待云端构建</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">最低系统</div>
+            <div class="meta-value">Android 8.0+</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">更新时间</div>
+            <div class="meta-value" id="metaUpdated">-</div>
+          </div>
+        </div>
+
+        <div id="hashRow" class="hash-box" style="display:none;">
+          <span class="hash-code" id="metaHash">SHA-256: -</span>
+          <button id="btnCopyHash" class="btn-secondary" type="button">复制校验</button>
+        </div>
+
+        <div id="signingNotice" class="callout callout-info" style="display:none;"></div>
+
+        <div class="callout callout-warn">
+          <strong>安卓 13 / 14 / 15 提示「受限制的设置」？</strong><br />
+          从浏览器安装 APK 后，新版安卓会默认锁定无障碍开关。只需进入：
+          <strong>系统设置 → 应用 → 轻点连点器 → 右上角 ⋮ → 允许受限制的设置</strong>，再回到无障碍页面即可开启。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>安装与使用（3 步上手）</h2>
+        <ol class="step-list">
+          <li class="step-item">
+            <span class="step-num">1</span>
+            <div>
+              <div class="step-title">下载并安装 APK</div>
+              <div class="step-desc">微信内请先点右上角 ⋯ 选择「在默认浏览器打开」，下载完成后安装。</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-num">2</span>
+            <div>
+              <div class="step-title">仅开启「无障碍服务」</div>
+              <div class="step-desc">打开 App 点击「前往开启无障碍」并打开开关。无需悬浮窗权限、无需联网权限。</div>
+            </div>
+          </li>
+          <li class="step-item">
+            <span class="step-num">3</span>
+            <div>
+              <div class="step-title">拖动触发圆点，点击 ▶ 开始</div>
+              <div class="step-desc">点击控制条上的「+」可添加多个点位，点按圆点可单独设置间隔和按压时长。</div>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>功能特性</h2>
+        <div class="feature-grid">
+          <div class="feature-item">
+            <strong>多点位顺序循环</strong>
+            <span>自由添加、拖动与启停最多 20 个悬浮触发圆点</span>
+          </div>
+          <div class="feature-item">
+            <strong>精细时间控制</strong>
+            <span>自定义每个点位的点击间隔（≥30ms）与按压时长（≥10ms）</span>
+          </div>
+          <div class="feature-item">
+            <strong>三种停止条件</strong>
+            <span>支持无限循环、按轮次停止、按倒计时秒数停止</span>
+          </div>
+          <div class="feature-item">
+            <strong>随机偏移与本地预设</strong>
+            <span>可选时间/位置随机抖动，支持多套本地方案随时切换</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- iOS Panel -->
+    <section id="panelIos" class="tab-panel" role="tabpanel" aria-labelledby="tabIosBtn">
+      <div class="card">
+        <h2>关于 iPhone / iOS 版本的真实说明</h2>
+        <p>
+          苹果 iOS 安全沙盒<strong>严禁</strong>任何第三方 App 在其他应用上方显示悬浮窗或模拟全局点击，也没有提供直接分发给任意 iPhone 安装的免签通道。
+        </p>
+        <div class="callout callout-info">
+          <strong>推荐零成本官方方案：</strong>直接利用 iPhone 自带的 <strong>「切换控制（Switch Control）」</strong> 创建自定手势方案，无需安装未知描述文件、零广告、纯离线、安全可靠！本页已内置配方换算器、分步勾选清单与节拍测速器（本项目同时提供开源 SwiftUI 伴侣工程源码，可自行用 Xcode 编译）。
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="inline-row" style="justify-content: space-between; margin-top: 0;">
+          <h2 style="margin: 0;">iOS「切换控制」5 步配置清单</h2>
+          <button id="btnResetSteps" class="btn-secondary" type="button">重置进度</button>
+        </div>
+        <p id="stepProgress" style="margin-top: 4px; color: var(--brand-dark); font-weight: 600;">已完成 0 / 5 步</p>
+        <ul id="iosStepList" class="step-list">
+          <li class="step-item" data-step="1">
+            <label>
+              <input type="checkbox" />
+              <div>
+                <div class="step-title">添加「全屏幕」切换</div>
+                <div class="step-desc">打开系统「设置 → 辅助功能 → 切换控制 → 切换 → 添加新切换 → 屏幕 → 全屏幕 → 轻点」。</div>
+              </div>
+            </label>
+          </li>
+          <li class="step-item" data-step="2">
+            <label>
+              <input type="checkbox" />
+              <div>
+                <div class="step-title">创建方案并录制自定手势</div>
+                <div class="step-desc">进入「切换控制 → 方案 → 创建新方案」，选择「分配切换 → 全屏幕 → 自定手势」，按下方测速节拍点按目标位置录制（建议每次录 5~10 下）。</div>
+              </div>
+            </label>
+          </li>
+          <li class="step-item" data-step="3">
+            <label>
+              <input type="checkbox" />
+              <div>
+                <div class="step-title">设置「启动方案」</div>
+                <div class="step-desc">回到「方案 → 启动方案」，选中刚刚创建好的手势方案。</div>
+              </div>
+            </label>
+          </li>
+          <li class="step-item" data-step="4">
+            <label>
+              <input type="checkbox" />
+              <div>
+                <div class="step-title">绑定三击侧边键快捷开关</div>
+                <div class="step-desc">前往「设置 → 辅助功能 → 辅助功能快捷键」，勾选「切换控制」。</div>
+              </div>
+            </label>
+          </li>
+          <li class="step-item" data-step="5">
+            <label>
+              <input type="checkbox" />
+              <div>
+                <div class="step-title">随时触发与立即停止</div>
+                <div class="step-desc">进入目标 App，连按三下侧边键开启，每点一下屏幕即播放一次录制手势；再次连按三下侧边键立即停止。</div>
+              </div>
+            </label>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>配方参数换算器</h2>
+        <div class="calc-grid">
+          <div class="calc-field">
+            <label for="calcPoints">点位数</label>
+            <input id="calcPoints" type="number" min="1" max="20" value="1" />
+          </div>
+          <div class="calc-field">
+            <label for="calcInterval">点击间隔 (ms)</label>
+            <input id="calcInterval" type="number" min="50" max="60000" step="50" value="500" />
+          </div>
+          <div class="calc-field">
+            <label for="calcCycles">目标轮次</label>
+            <input id="calcCycles" type="number" min="1" max="9999" value="100" />
+          </div>
+        </div>
+        <div id="calcOutput" class="calc-result">
+          计算中...
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>点击测速与视觉节拍器</h2>
+        <p>录制 iOS 手势时可开启节拍器卡点；完成后也可在此区域连续点击测试真实速度。</p>
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="num" id="statTaps">0</div>
+            <div class="lbl">总点击</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="statAvg">--</div>
+            <div class="lbl">平均间隔</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="statCps">--</div>
+            <div class="lbl">速度 (/秒)</div>
+          </div>
+        </div>
+
+        <button id="tapPad" class="tap-pad" type="button">
+          <span>点击这里测试节奏</span>
+          <small id="tapPadSub">连续点击 2 次以上自动计算间隔</small>
+        </button>
+
+        <div class="inline-row">
+          <span style="font-size:12.5px; color:var(--text-2); min-width:96px;">节拍：<strong id="metroLabel">500 ms</strong></span>
+          <input id="metroRange" type="range" min="150" max="2000" step="50" value="500" />
+        </div>
+        <div class="inline-row">
+          <button id="btnMetroToggle" class="btn-secondary" type="button">启动视觉节拍</button>
+          <button id="btnResetTaps" class="btn-secondary" type="button">清零统计</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Permission Audit -->
+    <section class="card">
+      <h2>权限与隐私透明审计</h2>
+      <p>以下内容与安卓端 <code>AndroidManifest.xml</code> 及源码完全一致：</p>
+      <table class="perm-table">
+        <thead>
+          <tr>
+            <th>敏感权限 / 能力</th>
+            <th>状态</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>联网权限 (<code>INTERNET</code>)</td>
+            <td><span class="tag-ok">未申请</span></td>
+            <td>系统级物理断网，绝无广告或上传</td>
+          </tr>
+          <tr>
+            <td>悬浮窗权限 (<code>SYSTEM_ALERT_WINDOW</code>)</td>
+            <td><span class="tag-ok">未申请</span></td>
+            <td>采用无障碍悬浮层，减少一项敏感权限</td>
+          </tr>
+          <tr>
+            <td>读取屏幕内容 (<code>canRetrieveWindowContent</code>)</td>
+            <td><span class="tag-ok">已关闭</span></td>
+            <td>仅调用手势点击接口，不读文字与密码</td>
+          </tr>
+          <tr>
+            <td>存储 / 定位 / 相机 / 通讯录 / 通知</td>
+            <td><span class="tag-ok">全部未申请</span></td>
+            <td>方案配置仅保存在应用私有本地目录</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Share Card -->
+    <section class="card">
+      <h2>微信分享给朋友</h2>
+      <p>复制下方链接或连同简短说明发给微信好友，安卓与 iPhone 用户均可在同一页面获得对应指引。</p>
+      <div class="share-box">
+        <div id="shareUrlBox" class="share-url"></div>
+        <button id="btnCopyUrl" class="btn-secondary" type="button">复制链接</button>
+      </div>
+      <div class="inline-row">
+        <button id="btnCopyMessage" class="btn-secondary" type="button">复制微信推荐文案</button>
+        <a id="repoLink" class="btn-secondary" href="#" target="_blank" rel="noopener" style="display:none; text-decoration:none;">查看开源源码</a>
+      </div>
+    </section>
+
+    <footer>
+      轻点连点器 · 纯净无广告 · 所有测速与清单进度均保存在浏览器本地
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

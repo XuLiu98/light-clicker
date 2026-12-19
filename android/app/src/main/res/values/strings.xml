@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">轻点连点器</string>
+    <string name="app_tagline">纯离线 · 零广告 · 极简权限</string>
+    <string name="badge_offline">无联网权限</string>
+
+    <string name="accessibility_service_summary">仅用于在您指定的屏幕位置发送点击手势，不读取屏幕内容</string>
+    <string name="accessibility_service_desc">轻点连点器仅调用系统手势接口（dispatchGesture）在您手动摆放的触发按钮位置执行模拟点击，并使用无障碍悬浮层显示控制条。本服务已关闭窗口内容读取（canRetrieveWindowContent=false），不会读取文字、密码或任何界面信息，且应用本身无联网权限，所有配置仅保存在手机本地。</string>
+
+    <string name="status_service_on">无障碍服务已开启</string>
+    <string name="status_service_off">尚未开启无障碍服务</string>
+    <string name="status_overlay_on">悬浮控制条显示中</string>
+    <string name="status_overlay_off">悬浮控制条未显示</string>
+    <string name="status_run_idle">待机中</string>
+    <string name="status_run_running">连点运行中</string>
+    <string name="status_run_paused">已暂停</string>
+
+    <string name="btn_open_accessibility">前往开启无障碍</string>
+    <string name="btn_show_overlay">开启悬浮控制条</string>
+    <string name="btn_hide_overlay">关闭悬浮控制条</string>
+    <string name="btn_permission_guide">安卓 13+ 受限制设置 / 权限指引</string>
+    <string name="btn_save_current">更新当前方案</string>
+    <string name="btn_save_as_new">另存为新方案</string>
+    <string name="btn_new_preset">新建方案</string>
+</resources>
